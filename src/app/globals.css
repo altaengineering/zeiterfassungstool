@@ -2166,4 +2166,77 @@ main.login-hero {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+
+/* ---------- Feiertage: Jahre und Kopieren ---------- */
+.feiertage-jahre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.feiertage-jahr {
+  display: flex;
+  flex-direction: column;
+  min-width: 110px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.feiertage-jahr span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.feiertage-jahr.aktiv {
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 0 0 1px var(--accent, #2563eb);
+}
+
+.feiertage-jahr-neu {
+  justify-content: center;
+  border-style: dashed;
+  padding: 0;
+}
+
+.feiertage-jahr-neu button {
+  height: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.feiertage-werkzeuge {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.feiertage-kopieren {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.feiertage-kopieren label {
+  display: flex;
+  flex-direction: column !important;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.feiertage-kopieren input,
+.feiertage-kopieren select {
+  width: 110px;
 }

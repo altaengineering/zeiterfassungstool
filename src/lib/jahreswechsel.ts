@@ -99,9 +99,17 @@ export interface FeiertagVorschlag {
 
 /** Feiertage des Vorjahres, umgerechnet auf `jahr`, die es im Zieljahr noch nicht gibt. */
 export async function feiertageVorschlag(companyId: string, jahr: number): Promise<FeiertagVorschlag[]> {
+  return feiertageAusJahr(companyId, jahr - 1, jahr);
+}
+
+/**
+ * Feiertage aus `vonJahr`, umgerechnet auf `jahr` (bewegliche aus Ostern), die es im Zieljahr noch
+ * nicht gibt (weder gleiches Datum noch gleicher Name). Bestehende Eintraege bleiben unberuehrt.
+ */
+export async function feiertageAusJahr(companyId: string, vonJahr: number, jahr: number): Promise<FeiertagVorschlag[]> {
   const [alt, neu] = await Promise.all([
     prisma.holiday.findMany({
-      where: { companyId, date: { gte: new Date(Date.UTC(jahr - 1, 0, 1)), lt: new Date(Date.UTC(jahr, 0, 1)) } },
+      where: { companyId, date: { gte: new Date(Date.UTC(vonJahr, 0, 1)), lt: new Date(Date.UTC(vonJahr + 1, 0, 1)) } },
       orderBy: { date: "asc" },
     }),
     prisma.holiday.findMany({
