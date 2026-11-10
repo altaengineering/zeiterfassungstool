@@ -4,6 +4,7 @@ import "./globals.css";
 import { auth, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { stelleStammdatenSicher } from "@/lib/jahreswechsel";
+import { stelleFeiertageSicher } from "@/lib/feiertageWeggis";
 import { ThemeToggle } from "./ThemeToggle";
 import { TopbarMenu } from "./TopbarMenu";
 
@@ -42,6 +43,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (userId) {
     const ich = await prisma.user.findUnique({ where: { id: userId }, select: { einfacheErfassung: true, companyId: true } });
     einfachAktiv = ich?.einfacheErfassung === "an";
+    // Feiertage 2027 und 2028 (Weggis) einmalig anlegen, falls die Jahre noch leer sind
+    if (ich) await stelleFeiertageSicher(ich.companyId);
     if (istAdmin && ich) {
       offeneEinfachAntraege = await prisma.user.count({ where: { companyId: ich.companyId, einfacheErfassung: "beantragt" } });
     }
