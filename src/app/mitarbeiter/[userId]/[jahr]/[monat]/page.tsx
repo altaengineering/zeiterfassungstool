@@ -255,6 +255,10 @@ export default async function MonatsAnsicht({ params, searchParams }: Props) {
     jahresStammdaten.ferienBezogenKorrektur,
   );
   const ferienUebertrag = berechneFerienuebertragNaechstesJahr(ferienGuthaben, ferienBezogen);
+  // Fuer die Anzeige: wie viel davon bis Ende des angezeigten Monats bezogen ist (ohne Korrektur).
+  // "Ferien bezogen" zaehlt sonst das ganze Jahr inklusive bereits eingetragener spaeterer Ferien und
+  // ist darum in jedem Monat gleich, was beim Durchblaettern wie "aendert sich nicht" aussah.
+  const ferienBisMonat = berechneFerienBezogen(ferienStundenProMonat.slice(0, monat), sollProTagProMonat.slice(0, monat));
 
   const entriesByDateFull = entriesByDate; // bookings/labels for display
 
@@ -326,11 +330,12 @@ export default async function MonatsAnsicht({ params, searchParams }: Props) {
           <div className="value">{formatStunden(ferienGuthaben)} Tage</div>
         </div>
         <div className="card card-accent card-accent-blau">
-          <div className="label">Ferien bezogen</div>
+          <div className="label" title={"Alle im Jahr " + jahr + " eingetragenen Ferientage, auch spätere. Darum in jedem Monat gleich."}>Ferien bezogen {jahr} (ganzes Jahr)</div>
           <div className="value">{formatStunden(ferienBezogen)} Tage</div>
+          <div className="card-sub">davon bis Ende {MONATSNAMEN[monat - 1]}: {formatStunden(ferienBisMonat)} Tage</div>
         </div>
         <div className="card card-accent card-accent-blau">
-          <div className="label">Ferien-Übertrag {jahr + 1}</div>
+          <div className="label" title="Guthaben minus alle bezogenen Ferien dieses Jahres. Geht ins nächste Jahr über.">Ferien noch offen (Übertrag {jahr + 1})</div>
           <div className="value">{formatStunden(ferienUebertrag)} Tage</div>
         </div>
       </div>
