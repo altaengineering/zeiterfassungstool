@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { sendeAntragEinfacheErfassung } from "@/lib/email";
+import { antragEmpfaenger } from "@/lib/antragMail";
 import { normalisiereStatus } from "@/lib/einfacheErfassung";
 
 // Mitarbeitende koennen die einfache Erfassung nur BEANTRAGEN. Eingeschaltet wird sie ausschliesslich
@@ -32,13 +33,9 @@ export async function einfacheErfassungBeantragen(formData: FormData) {
     where: { id: userId },
     data: { einfacheErfassung: "beantragt", einfacheErfassungSeit: new Date(), einfacheErfassungVon: null },
   });
-  const admins = await prisma.user.findMany({
-    where: { companyId: user.companyId, role: "ADMIN", id: { not: userId } },
-    select: { email: true },
-  });
   await sendeAntragEinfacheErfassung({
     mitarbeiterName: user.name,
-    empfaengerEmails: admins.map((a) => a.email),
+    empfaengerEmails: await antragEmpfaenger(user.companyId, userId),
     begruendung,
   });
   neuLaden();

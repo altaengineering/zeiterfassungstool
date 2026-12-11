@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { generiereZufallsPasswort } from "@/lib/passwort";
 import { DIENSTALTER } from "@/lib/dienstalter";
+import { meldeEinfacheErfassungEntscheid } from "@/lib/antragMail";
 
 export interface ResetState {
   error?: string;
@@ -162,6 +163,8 @@ export async function einfacheErfassungSetzen(formData: FormData) {
   const userId = String(formData.get("userId") ?? "");
   const ziel = String(formData.get("status") ?? "");
   if (!userId || (ziel !== "an" && ziel !== "aus")) return;
+  const vorher = (await prisma.user.findUnique({ where: { id: userId }, select: { einfacheErfassung: true } }))
+    ?.einfacheErfassung ?? "aus";
   await prisma.user.update({
     where: { id: userId },
     data: {
@@ -170,6 +173,9 @@ export async function einfacheErfassungSetzen(formData: FormData) {
       einfacheErfassungVon: ziel === "an" ? (session.user?.name ?? "Admin") : null,
     },
   });
+  if (vorher !== ziel) {
+    await meldeEinfacheErfassungEntscheid({ userId, vorher, nachher: ziel, vonName: session.user?.name ?? "der Chef" });
+  }
   revalidatePath("/admin");
   revalidatePath("/", "layout");
 }

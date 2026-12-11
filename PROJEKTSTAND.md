@@ -107,6 +107,15 @@ die Domain `alta-engineering.ch` bei Resend verifizieren (DNS-Einträge, dauert 
 `zeiterfassung@alta-engineering.ch`) — ohne Domain-Verifizierung liefert der Resend-Sandbox-Absender
 `onboarding@resend.dev` nur zuverlässig an die E-Mail-Adresse des Resend-Kontoinhabers selbst.
 
+
+**Automatische Antrags-Mails (2026-12-11):** `src/lib/antragMail.ts`. Neue Abwesenheitsanträge
+(Ferien, Gleitzeit) und Anträge auf einfache Erfassung gehen per Mail an Stefan Herger
+(`ANTRAG_EMPFAENGER_STANDARD`; ist er nicht Admin der Firma, an alle Admins), „Antworten“ geht an die
+antragstellende Person. Bewilligung oder Ablehnung (Chef-Übersicht bzw. Nutzerverwaltung) geht per Mail
+an die betroffene Person. Absender standardmässig `Alta Zeiterfassung <info@alta-engineering.ch>`
+(Domain bei Resend bestätigt), mit `RESEND_FROM_EMAIL` überschreibbar. Es braucht in Vercel nur noch
+`RESEND_API_KEY` (Settings → Environment Variables, danach neu deployen). Tests: `src/lib/antragMail.test.ts`.
+
 Noch offen:
 - Domain: Nutzer wollte ggf. `zeit.alta-engineering.ch` statt der Vercel-URL einrichten (Anleitung
   im Chat gegeben, Cloudflare-Zugriff nötig — noch nicht umgesetzt)

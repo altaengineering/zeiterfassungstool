@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { parseISODate } from "@/lib/calc";
 import { arbeitstageFuerZeitraum, ferienAntragStornieren } from "@/lib/ferienAntrag";
+import { meldeNeuenAbwesenheitsAntrag } from "@/lib/antragMail";
 
 export interface FerienAntragState {
   error?: string;
@@ -33,7 +34,7 @@ export async function ferienBeantragen(
     return { error: "Im gewählten Zeitraum liegt kein einziger Arbeitstag (nur Wochenende/Feiertage)." };
   }
 
-  await prisma.ferienAntrag.create({
+  const neu = await prisma.ferienAntrag.create({
     data: {
       userId,
       von: parseISODate(von),
@@ -43,6 +44,7 @@ export async function ferienBeantragen(
       kommentar: kommentar || null,
     },
   });
+  await meldeNeuenAbwesenheitsAntrag(neu.id);
 
   revalidatePath("/abwesenheiten");
   revalidatePath("/admin/uebersicht");

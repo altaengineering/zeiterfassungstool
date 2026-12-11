@@ -4,6 +4,31 @@ import { Resend } from "resend";
 // Konsolen-Warnung ausgegeben, das Speichern eines Tageseintrags darf davon nie abhängen.
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
+// Absender: info@alta-engineering.ch (Domain bei Resend bestaetigt). Mit RESEND_FROM_EMAIL in
+// Vercel ueberschreibbar.
+export const ABSENDER = process.env.RESEND_FROM_EMAIL || "Alta Zeiterfassung <info@alta-engineering.ch>";
+
+/** Allgemeiner Versand. Wirft nie: ein Mailfehler darf keine Aktion in der App scheitern lassen. */
+export async function sende(params: { to: string[]; subject: string; text: string; replyTo?: string }) {
+  if (params.to.length === 0) return;
+  if (!resend) {
+    console.warn("RESEND_API_KEY nicht gesetzt, Mail nicht versendet:", params.subject);
+    return;
+  }
+  try {
+    const { error } = await resend.emails.send({
+      from: ABSENDER,
+      to: params.to,
+      subject: params.subject,
+      text: params.text,
+      ...(params.replyTo ? { replyTo: params.replyTo } : {}),
+    });
+    if (error) console.error("Mailversand fehlgeschlagen:", params.subject, error);
+  } catch (e) {
+    console.error("Mailversand fehlgeschlagen:", params.subject, e);
+  }
+}
+
 function formatDatum(datumIso: string): string {
   const [jahr, monat, tag] = datumIso.split("-");
   return `${tag}.${monat}.${jahr}`;
@@ -26,7 +51,7 @@ export async function sendeKrankmeldung(params: {
   const datum = formatDatum(params.datumIso);
   try {
     await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev",
+      from: ABSENDER,
       to: params.empfaengerEmails,
       subject: `Krankmeldung: ${params.mitarbeiterName} – ${datum}`,
       text: `${params.mitarbeiterName} hat sich in der Zeiterfassung für den ${datum} krank gemeldet.`,
@@ -52,7 +77,7 @@ export async function sendeErinnerung(params: {
   const datum = formatDatum(params.datumIso);
   try {
     await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev",
+      from: ABSENDER,
       to: [params.empfaengerEmail],
       subject: `Zeiterfassung: noch kein Eintrag für ${datum}`,
       text:
@@ -79,7 +104,7 @@ export async function sendeAntragEinfacheErfassung(params: {
   }
   try {
     await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev",
+      from: ABSENDER,
       to: params.empfaengerEmails,
       subject: `Zeiterfassung: ${params.mitarbeiterName} beantragt die einfache Erfassung`,
       text:

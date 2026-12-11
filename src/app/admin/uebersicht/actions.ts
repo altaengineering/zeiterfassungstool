@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { ferienAntragEntscheiden } from "@/lib/ferienAntrag";
+import { meldeAbwesenheitsEntscheid } from "@/lib/antragMail";
 
 async function pruefeAdmin(): Promise<string> {
   const session = await auth();
@@ -18,7 +19,8 @@ export async function ferienAntragGenehmigen(formData: FormData) {
   const antragId = String(formData.get("antragId") ?? "");
   if (!antragId) return;
 
-  await ferienAntragEntscheiden(antragId, "genehmigt", adminEmail);
+  const res = await ferienAntragEntscheiden(antragId, "genehmigt", adminEmail);
+  if (!res.error) await meldeAbwesenheitsEntscheid(antragId);
 
   revalidatePath("/admin/uebersicht");
   revalidatePath("/abwesenheiten");
@@ -30,7 +32,8 @@ export async function ferienAntragAblehnen(formData: FormData) {
   const antragId = String(formData.get("antragId") ?? "");
   if (!antragId) return;
 
-  await ferienAntragEntscheiden(antragId, "abgelehnt", adminEmail);
+  const res = await ferienAntragEntscheiden(antragId, "abgelehnt", adminEmail);
+  if (!res.error) await meldeAbwesenheitsEntscheid(antragId);
 
   revalidatePath("/admin/uebersicht");
   revalidatePath("/abwesenheiten");
