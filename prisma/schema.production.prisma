@@ -148,6 +148,11 @@ model JahresStammdaten {
   ferienBezogenKorrektur Float @default(0)
   erfassungStartDatum DateTime?
   ferienEinrichtungErledigt Boolean @default(false)
+  // Jahresdaten fuers Folgejahr, angelegt bevor das Vorjahr fertig ist (z.B. im Dezember fuer Ferien im
+  // Januar): der Uebertrag wird bis Ende Januar automatisch nachgefuehrt (src/lib/jahreswechsel.ts).
+  // Eine manuelle Aenderung des Uebertrags beendet das. Additiv mit Default.
+  uebertragVorlaeufig   Boolean   @default(false)
+  uebertragBerechnetAm  DateTime?
 
   @@unique([userId, year])
 }

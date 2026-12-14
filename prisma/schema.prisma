@@ -214,6 +214,11 @@ model JahresStammdaten {
   // (konto/ferien-einrichtung) als auch von der grossen Einrichtungsseite gesetzt, je nachdem, wo
   // die Ferien-Felder zuerst ausgefuellt werden.
   ferienEinrichtungErledigt Boolean @default(false)
+  // Jahresdaten fuers Folgejahr, angelegt bevor das Vorjahr fertig ist (z.B. im Dezember fuer Ferien im
+  // Januar): der Uebertrag wird bis Ende Januar automatisch nachgefuehrt (src/lib/jahreswechsel.ts).
+  // Eine manuelle Aenderung des Uebertrags beendet das. Additiv mit Default.
+  uebertragVorlaeufig   Boolean   @default(false)
+  uebertragBerechnetAm  DateTime?
 
   @@unique([userId, year])
 }

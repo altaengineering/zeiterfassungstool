@@ -44,7 +44,8 @@ export default async function JahreswechselSeite({
   const vorschlag = await feiertageVorschlag(admin.companyId, jahr);
 
   const vorjahrNochNichtVorbei = vorjahr >= aktuellesJahr;
-  const zukunft = jahr > aktuellesJahr;
+  // Das nächste Jahr lässt sich schon vorbereiten (vorläufiger Übertrag, wird bis Ende Januar nachgeführt).
+  const zukunft = jahr > aktuellesJahr + 1;
 
   return (
     <main>
@@ -64,8 +65,10 @@ export default async function JahreswechselSeite({
 
       {vorjahrNochNichtVorbei && (
         <div className="entry-form-card" style={{ marginBottom: 16 }}>
-          <strong>{vorjahr} ist noch nicht abgeschlossen.</strong> Ein jetzt berechneter Übertrag stimmt nur, wenn
-          alle Einträge bis zum 31.12. erfasst sind. Nach dem Jahresende genügt »Übertrag neu berechnen«.
+          <strong>{vorjahr} ist noch nicht abgeschlossen.</strong> Das ist kein Problem: Die Jahresdaten {jahr} lassen
+          sich schon jetzt anlegen, damit z.B. Ferien im Januar erfasst und bewilligt werden können. Der Übertrag aus{" "}
+          {vorjahr} ist vorläufig und wird bis Ende Januar {jahr} automatisch nachgeführt. Wer sich im neuen Jahr
+          anmeldet, bekommt die Jahresdaten ohnehin automatisch.
         </div>
       )}
 
@@ -128,7 +131,15 @@ export default async function JahreswechselSeite({
               return (
                 <tr key={u.id}>
                   <td className="label-cell">{u.name}</td>
-                  <td className="label-cell">{vorhanden ? "vorhanden" : uebernahme ? "fehlt" : "fehlt, kein Vorjahr"}</td>
+                  <td className="label-cell">
+                    {vorhanden
+                      ? vorhanden.uebertragVorlaeufig
+                        ? "vorhanden (Übertrag vorläufig)"
+                        : "vorhanden"
+                      : uebernahme
+                        ? "fehlt"
+                        : "fehlt, kein Vorjahr"}
+                  </td>
                   <td>{uebernahme ? `${fmt(uebernahme.stundenuebertrag)} h` : "–"}</td>
                   <td>{uebernahme ? `${fmt(uebernahme.ferienuebertrag)} Tage` : "–"}</td>
                   <td>
@@ -161,7 +172,7 @@ export default async function JahreswechselSeite({
       )}
       {zukunft ? (
         <p>
-          Jahresdaten für {jahr} lassen sich erst ab dem 1. Januar {jahr} anlegen. Bis dahin kann nur die
+          Jahresdaten für {jahr} lassen sich ab dem 1. Januar {jahr - 1} anlegen. Bis dahin kann nur die
           Feiertagsliste vorbereitet werden.
         </p>
       ) : (

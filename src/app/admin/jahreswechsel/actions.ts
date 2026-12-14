@@ -43,7 +43,7 @@ export async function uebertragNeuRechnen(formData: FormData) {
   if (!u) return;
   await prisma.jahresStammdaten.update({
     where: { userId_year: { userId, year: jahr } },
-    data: { stundenuebertragAltesJahr: u.stundenuebertrag, ferienuebertragAltesJahr: u.ferienuebertrag },
+    data: { stundenuebertragAltesJahr: u.stundenuebertrag, ferienuebertragAltesJahr: u.ferienuebertrag, uebertragBerechnetAm: new Date() },
   });
   revalidatePath("/admin/jahreswechsel");
 }

@@ -136,7 +136,10 @@ export default async function MonatsAnsicht({ params, searchParams }: Props) {
   const istGesperrt = !!monatsAbschluss && !binAdmin;
 
   // Neues Jahr ohne Jahresdaten: aus dem Vorjahr übernehmen statt leere Seite (siehe lib/jahreswechsel.ts).
-  const jahresStammdaten = vorhandeneStammdaten ?? (await stelleStammdatenSicher(userId, jahr));
+  // Vorhandene, aber vorläufige Jahresdaten (Folgejahr im Dezember angelegt) werden dabei nachgeführt.
+  const jahresStammdaten = vorhandeneStammdaten?.uebertragVorlaeufig || !vorhandeneStammdaten
+    ? await stelleStammdatenSicher(userId, jahr)
+    : vorhandeneStammdaten;
 
   if (!jahresStammdaten) {
     return (

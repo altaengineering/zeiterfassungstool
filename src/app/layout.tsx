@@ -54,10 +54,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (userId) {
     const jahr = new Date().getFullYear();
     // Im neuen Jahr fehlen die Jahresdaten bis zur ersten Anmeldung: aus dem Vorjahr übernehmen.
-    const stammdaten =
-      (await prisma.jahresStammdaten.findUnique({
-        where: { userId_year: { userId, year: jahr } },
-      })) ?? (await stelleStammdatenSicher(userId, jahr));
+    // Vorläufige Werte (im Dezember fürs neue Jahr angelegt) führt stelleStammdatenSicher bis Ende Januar nach.
+    const stammdaten = await stelleStammdatenSicher(userId, jahr);
     brauchtFerienEinrichtung = stammdaten != null && !stammdaten.ferienEinrichtungErledigt;
   }
 

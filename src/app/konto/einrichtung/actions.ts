@@ -75,6 +75,7 @@ export async function einrichtungSpeichern(
       data: {
         erfassungStartDatum: new Date(startdatum),
         stundenuebertragAltesJahr: neuerStundenuebertrag,
+        uebertragVorlaeufig: false,
         ferienuebertragAltesJahr: neuerUebertrag,
         jahresferientage,
         ferienBezogenKorrektur,

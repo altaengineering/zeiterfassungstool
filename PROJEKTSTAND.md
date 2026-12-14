@@ -116,6 +116,15 @@ an die betroffene Person. Absender standardmässig `Alta Zeiterfassung <info@alt
 (Domain bei Resend bestätigt), mit `RESEND_FROM_EMAIL` überschreibbar. Es braucht in Vercel nur noch
 `RESEND_API_KEY` (Settings → Environment Variables, danach neu deployen). Tests: `src/lib/antragMail.test.ts`.
 
+
+**Jahreswechsel vorziehen und Antragsverlauf (2026-12-14):** Jahresdaten fürs nächste Jahr entstehen jetzt
+schon vor dem 1. Januar (beim Öffnen eines Monats im neuen Jahr, beim Bewilligen von Ferien im neuen Jahr oder
+über Admin → Jahreswechsel). Ihr Übertrag ist vorläufig (`JahresStammdaten.uebertragVorlaeufig`) und wird
+bis Ende Januar automatisch nachgeführt (`fuehreUebertragNach` in `src/lib/jahreswechsel.ts`, höchstens
+alle 5 Minuten), danach fest. Manuelles Ändern des Übertrags beendet das Nachführen. Vorher wurden beim
+Bewilligen von Ferien im neuen Jahr alle Tage stillschweigend übersprungen. Chef-Übersicht: Abschnitt
+„Entschiedene Anträge“ (12 Monate) mit „Doch genehmigen“ und „Wieder öffnen“ für abgelehnte Anträge.
+
 Noch offen:
 - Domain: Nutzer wollte ggf. `zeit.alta-engineering.ch` statt der Vercel-URL einrichten (Anleitung
   im Chat gegeben, Cloudflare-Zugriff nötig — noch nicht umgesetzt)

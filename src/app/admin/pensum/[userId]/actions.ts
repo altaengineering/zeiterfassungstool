@@ -70,7 +70,7 @@ export async function stammdatenKorrigieren(formData: FormData) {
 
   await prisma.jahresStammdaten.update({
     where: { userId_year: { userId, year: jahr } },
-    data: { stundenuebertragAltesJahr, ferienuebertragAltesJahr, jahresferientage, ferienBezogenKorrektur },
+    data: { stundenuebertragAltesJahr, ferienuebertragAltesJahr, jahresferientage, ferienBezogenKorrektur, uebertragVorlaeufig: false },
   });
 
   revalidatePath(`/admin/pensum/${userId}`);
@@ -93,7 +93,7 @@ export async function stundenAuszahlen(formData: FormData) {
 
   await prisma.jahresStammdaten.update({
     where: { userId_year: { userId, year: jahr } },
-    data: { stundenuebertragAltesJahr: { decrement: stunden } },
+    data: { stundenuebertragAltesJahr: { decrement: stunden }, uebertragVorlaeufig: false },
   });
 
   revalidatePath(`/admin/pensum/${userId}`);
@@ -114,7 +114,7 @@ export async function gleitzeitStandSetzen(formData: FormData) {
   const akkumuliert = await berechneAkkumulierteStundenBisHeute(userId, jahr);
   await prisma.jahresStammdaten.update({
     where: { userId_year: { userId, year: jahr } },
-    data: { stundenuebertragAltesJahr: berechneUebertragAusAktuellemStundenSaldo(ziel, akkumuliert) },
+    data: { stundenuebertragAltesJahr: berechneUebertragAusAktuellemStundenSaldo(ziel, akkumuliert), uebertragVorlaeufig: false },
   });
 
   revalidatePath(`/admin/pensum/${userId}`);

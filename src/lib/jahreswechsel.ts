@@ -53,14 +53,49 @@ export async function berechneUebernahme(userId: string, vonJahr: number): Promi
   };
 }
 
+/** Bis wann ein vorläufiger Übertrag nachgeführt wird: Ende Januar des neuen Jahres (Dezember-Nachträge). */
+export function uebertragNochOffen(jahr: number, jetzt: Date = new Date()): boolean {
+  return jetzt.getTime() < Date.UTC(jahr, 1, 1);
+}
+
+const NACHFUEHREN_ALLE_MS = 5 * 60 * 1000;
+
+type Stammdaten = NonNullable<Awaited<ReturnType<typeof prisma.jahresStammdaten.findUnique>>>;
+
+/**
+ * Vorläufigen Übertrag (Stunden und Ferien aus dem Vorjahr) neu rechnen, höchstens alle 5 Minuten.
+ * Ab Februar wird der Wert ein letztes Mal gerechnet und dann fest.
+ */
+export async function fuehreUebertragNach(stamm: Stammdaten): Promise<Stammdaten> {
+  if (!stamm.uebertragVorlaeufig) return stamm;
+  const jetzt = new Date();
+  const offen = uebertragNochOffen(stamm.year, jetzt);
+  if (offen && stamm.uebertragBerechnetAm && jetzt.getTime() - stamm.uebertragBerechnetAm.getTime() < NACHFUEHREN_ALLE_MS) {
+    return stamm;
+  }
+  const u = await berechneUebernahme(stamm.userId, stamm.year - 1);
+  if (!u) return stamm;
+  return prisma.jahresStammdaten.update({
+    where: { id: stamm.id },
+    data: {
+      stundenuebertragAltesJahr: u.stundenuebertrag,
+      ferienuebertragAltesJahr: u.ferienuebertrag,
+      uebertragBerechnetAm: jetzt,
+      uebertragVorlaeufig: offen,
+    },
+  });
+}
+
 /**
  * Stellt sicher, dass es JahresStammdaten für (Person, Jahr) gibt. Fehlen sie, werden sie aus dem Vorjahr
- * übernommen. Für Jahre in der Zukunft passiert nichts, ebenso wenn es kein Vorjahr gibt.
+ * übernommen. Das geht bis ins nächste Jahr (z.B. im Dezember Ferien für Januar eintragen); solange das
+ * Vorjahr nicht abgeschlossen ist, gilt der Übertrag als vorläufig und wird nachgeführt. Weiter in der
+ * Zukunft oder ohne Vorjahr passiert nichts.
  */
 export async function stelleStammdatenSicher(userId: string, jahr: number) {
   const vorhanden = await prisma.jahresStammdaten.findUnique({ where: { userId_year: { userId, year: jahr } } });
-  if (vorhanden) return vorhanden;
-  if (jahr > new Date().getUTCFullYear()) return null;
+  if (vorhanden) return fuehreUebertragNach(vorhanden);
+  if (jahr > new Date().getUTCFullYear() + 1) return null;
 
   const u = await berechneUebernahme(userId, jahr - 1);
   if (!u) return null;
@@ -80,6 +115,8 @@ export async function stelleStammdatenSicher(userId: string, jahr: number) {
         // Erfassung gilt ab Jahresbeginn: kein Einrichtungs-Banner, kein erzwungenes Soll 0.
         erfassungStartDatum: new Date(Date.UTC(jahr, 0, 1)),
         ferienEinrichtungErledigt: true,
+        uebertragVorlaeufig: uebertragNochOffen(jahr),
+        uebertragBerechnetAm: new Date(),
       },
     });
   } catch (e) {

@@ -6,7 +6,7 @@ import { MitarbeiterZeile } from "./MitarbeiterZeile";
 import { berechneMonatsStand } from "@/lib/monatsStand";
 import { berechneFerienSaldo } from "@/lib/ferienSaldo";
 import { vergleicheDienstalter } from "@/lib/dienstalter";
-import { ferienAntragAblehnen, ferienAntragGenehmigen } from "./actions";
+import { ferienAntragAblehnen, ferienAntragDochGenehmigen, ferienAntragGenehmigen, ferienAntragWiederOeffnen } from "./actions";
 
 function fmtDatum(d: Date): string {
   return d.toISOString().slice(8, 10) + "." + d.toISOString().slice(5, 7) + "." + d.toISOString().slice(0, 4);
@@ -153,6 +153,18 @@ export default async function UebersichtSeite({ searchParams }: Props) {
     where: { user: { companyId: admin.companyId }, status: "offen" },
     include: { user: true },
     orderBy: { erstelltAm: "asc" },
+  });
+
+  // Verlauf: entschiedene Antraege der letzten 12 Monate (Datum des Entscheids), neueste zuerst
+  const entschiedeneAntraege = await prisma.ferienAntrag.findMany({
+    where: {
+      user: { companyId: admin.companyId },
+      status: { in: ["genehmigt", "abgelehnt"] },
+      OR: [{ entschiedenAm: { gte: new Date(Date.now() - 365 * 86400000) } }, { entschiedenAm: null }],
+    },
+    include: { user: true },
+    orderBy: [{ entschiedenAm: "desc" }, { erstelltAm: "desc" }],
+    take: 200,
   });
 
   // Team-Statistik (Kranktage, geleistete Stunden) — immer fuers laufende Kalenderjahr/-monat wie
@@ -416,6 +428,63 @@ export default async function UebersichtSeite({ searchParams }: Props) {
           </div>
         </>
       )}
+
+      <details className="antrag-verlauf" style={{ marginBottom: 28 }}>
+        <summary>
+          <h2 style={{ display: "inline" }}>Entschiedene Anträge</h2>{" "}
+          <span className="form-hint">
+            ({entschiedeneAntraege.length}, letzte 12 Monate · zum Öffnen klicken)
+          </span>
+        </summary>
+        {entschiedeneAntraege.length === 0 ? (
+          <p className="form-hint">Noch keine entschiedenen Anträge.</p>
+        ) : (
+          <>
+            <p className="form-hint">
+              Versehentlich abgelehnt? Mit »Doch genehmigen« wird der Antrag bewilligt und die Ferientage eingetragen,
+              die Person bekommt eine Mail. »Wieder öffnen« stellt ihn zurück zu den offenen Anträgen. Genehmigte
+              Anträge lassen sich unter »Abwesenheiten« der Person stornieren.
+            </p>
+            <div className="ferien-antraege-liste">
+              {entschiedeneAntraege.map((a) => (
+                <div key={a.id} className="ferien-antrag-zeile">
+                  <div className="ferien-antrag-info">
+                    <span>
+                      <span className={`status-badge status-badge-${a.status}`}>
+                        {a.status === "genehmigt" ? "Genehmigt" : "Abgelehnt"}
+                      </span>{" "}
+                      {a.typ === "gleitzeit" ? "🕑 Gleitzeit" : "🏖️ Ferien"} · <strong>{a.user.name}</strong>:{" "}
+                      {fmtDatum(a.von)} – {fmtDatum(a.bis)} ({a.arbeitstage}{" "}
+                      {a.arbeitstage === 1 ? "Arbeitstag" : "Arbeitstage"})
+                    </span>
+                    <span className="ferien-antrag-kommentar">
+                      {a.entschiedenAm ? `entschieden am ${fmtDatum(a.entschiedenAm)}` : "entschieden"}
+                      {a.entschiedenVon ? ` von ${a.entschiedenVon}` : ""}
+                      {a.kommentar ? ` · ${a.kommentar}` : ""}
+                    </span>
+                  </div>
+                  {a.status === "abgelehnt" && (
+                    <div className="ferien-antrag-aktionen">
+                      <form action={ferienAntragDochGenehmigen}>
+                        <input type="hidden" name="antragId" value={a.id} />
+                        <button type="submit" className="btn-primary-inline">
+                          Doch genehmigen
+                        </button>
+                      </form>
+                      <form action={ferienAntragWiederOeffnen}>
+                        <input type="hidden" name="antragId" value={a.id} />
+                        <button type="submit" className="link-btn-inline">
+                          Wieder öffnen
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </details>
 
       <div className="table-wrap">
         <table className="uebersicht-table">

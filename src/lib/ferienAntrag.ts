@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { stelleStammdatenSicher } from "@/lib/jahreswechsel";
 import {
   arbeitstageImZeitraum,
   parseISODate,
@@ -70,6 +71,11 @@ export async function ferienAntragEntscheiden(
         })),
       });
     } else {
+      // Ferien im nächsten Jahr (z.B. im Dezember für Januar bewilligt): Jahresdaten zuerst anlegen,
+      // sonst würde unten jeder Tag dieses Jahres übersprungen und der Antrag hätte keine Wirkung.
+      for (const j of new Set(tage.map((d) => Number(d.slice(0, 4))))) {
+        await stelleStammdatenSicher(antrag.userId, j);
+      }
       const [pensumWechselDb, jahresStammdatenDb] = await Promise.all([
         prisma.pensumWechsel.findMany({ where: { userId: antrag.userId }, orderBy: { gueltigAb: "asc" } }),
         prisma.jahresStammdaten.findMany({ where: { userId: antrag.userId } }),

@@ -2241,3 +2241,13 @@ main.login-hero {
 .feiertage-kopieren select {
   width: 110px;
 }
+
+/* Chef-Übersicht: Verlauf entschiedener Anträge */
+.antrag-verlauf > summary {
+  cursor: pointer;
+  list-style: revert;
+  margin: 8px 0 12px;
+}
+.antrag-verlauf > summary h2 {
+  font-size: 1.15rem;
+}
