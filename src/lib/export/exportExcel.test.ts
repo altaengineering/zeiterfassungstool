@@ -120,6 +120,14 @@ describe("Excel-Export: mitgespeicherte Formelwerte", () => {
     expect(res("Summen", "D56")).toBeCloseTo(19.5, 9);
   }, 60_000);
 
+  it("oeffnet den gewuenschten Monat statt des Vorlagenblatts August, sonst den letzten mit Eintraegen", async () => {
+    for (const [startMonat, erwartet] of [[12, "Dez"], [1, "Jan"], [null, "Sep"]] as const) {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load((await erzeugeExcelExport({ ...input, startMonat })) as unknown as ArrayBuffer);
+      expect(wb.worksheets[wb.views[0]!.activeTab!]!.name).toBe(erwartet);
+    }
+  }, 60_000);
+
   it("enthaelt keine Excel-Fehlerwerte und keine festen Soll-Nullen aus der Vorlage", async () => {
     const { wb, res } = await ladeExport();
     let fehlerzellen = 0;

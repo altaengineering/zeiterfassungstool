@@ -295,7 +295,7 @@ export default async function MonatsAnsicht({ params, searchParams }: Props) {
       )}
 
       <div className="month-nav">
-        <a href={`/api/export/${userId}/${jahr}`} className="export-link">
+        <a href={`/api/export/${userId}/${jahr}?monat=${monat}`} className="export-link">
           📥 Excel-Export {jahr}
         </a>
         {(() => {

@@ -99,6 +99,8 @@ export interface ExportInput {
    */
   projekte: ExportProjekt[];
   tage: ExportTag[];
+  /** Monat (1-12), dessen Blatt beim Öffnen sichtbar ist. Ohne Angabe: letzter Monat mit Einträgen. */
+  startMonat?: number | null;
 }
 
 function daysInMonth(jahr: number, monatIndex0: number): number {
@@ -277,6 +279,17 @@ export async function erzeugeExcelExport(input: ExportInput): Promise<Buffer> {
       });
     }
   });
+
+  // Die Vorlage wurde auf dem Blatt "Aug" gespeichert, darum öffnete jeder Export dort. Wer im August
+  // noch nichts erfasst hatte, sah ein leeres Blatt und hielt den ganzen Export für leer. Jetzt ist
+  // der gewünschte Monat aktiv, und jedes Blatt beginnt oben links (die Vorlage war teils verschoben).
+  const letzterMonat = Math.max(0, ...input.tage.map((t) => Number(t.date.slice(5, 7))));
+  const startBlatt = MONATSBLAETTER[(input.startMonat || letzterMonat || 1) - 1];
+  const aktiv = workbook.worksheets.findIndex((ws) => ws.name === startBlatt);
+  workbook.views = workbook.views.map((v) => ({ ...v, firstSheet: 0, activeTab: Math.max(0, aktiv) }));
+  for (const ws of workbook.worksheets) {
+    ws.views = [{ state: "normal", activeCell: "A1", zoomScale: 85, zoomScaleNormal: 85 }];
+  }
 
   // Alle Formeln selbst ausrechnen und die Ergebnisse als mitgespeicherte Werte ablegen, siehe
   // Kommentar in formelWerte.ts. Sonst zeigen Geschuetzte Ansicht und Vorschauen weiter die alten

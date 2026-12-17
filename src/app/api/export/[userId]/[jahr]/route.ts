@@ -15,11 +15,15 @@ function iso(date: Date): string {
 }
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ userId: string; jahr: string }> },
 ) {
   const { userId, jahr: jahrStr } = await params;
   const jahr = Number(jahrStr);
+
+  // Blatt, das beim Öffnen sichtbar sein soll (die Monatsansicht gibt ihren Monat mit).
+  const monatParam = Number(new URL(req.url).searchParams.get("monat"));
+  const startMonat = Number.isInteger(monatParam) && monatParam >= 1 && monatParam <= 12 ? monatParam : null;
 
   const session = await auth();
   const rolle = (session?.user as { role?: string } | undefined)?.role;
@@ -132,6 +136,7 @@ export async function GET(
     feiertage: holidaysDb.map((h) => ({ date: iso(h.date), label: h.label, bezahlt: h.bezahlt })),
     projekte: projektSpalten.spalten,
     tage,
+    startMonat,
   });
 
   const dateisicherName = `Arbeitsrapport_${jahr}_${user.name.replace(/\s+/g, "_")}.xlsx`;
